@@ -1,0 +1,137 @@
+{
+  "_說明": "這是設定檔。要新增/刪除 YouTube 頻道、關鍵字，改這個檔案就好（記得保持 JSON 格式：逗號、引號）。",
+
+  "league_override": { "poe1": null, "poe2": null },
+
+  "reddit": {
+    "hours": 72,
+    "subreddits": { "poe1": ["pathofexile"], "poe2": ["PathOfExile2"] }
+  },
+
+  "bahamut": [
+    { "bsn": 18966, "game": "poe1", "name": "流亡黯道 哈啦板", "pages": 3, "poe2_subbsn": [8] },
+    { "bsn": 82273, "game": "poe2", "name": "流亡黯道2 哈啦板", "pages": 3 }
+  ],
+
+  "bilibili": {
+    "_說明": "用 B站公開的搜尋介面，每個關鍵字取第一頁（約 20 支影片）。關鍵字用簡體。",
+    "days": 10,
+    "queries": {
+      "poe1": ["流放之路", "流放之路 BD", "流放之路 赛季"],
+      "poe2": ["流放之路2", "流放之路2 BD", "POE2 流派"]
+    }
+  },
+
+  "nga": {
+    "_說明": "選用。NGA 必須登入才能看，要在 GitHub Secrets 設定 NGA_COOKIE（建議用小帳）。fid 是板塊網址 thread.php?fid= 後面的數字。",
+    "boards": []
+  },
+
+  "ai": {
+    "_說明": "選用。在 GitHub Secrets 設定 ANTHROPIC_API_KEY 後，會用 Claude 翻譯英文標題並分類。",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "batch_size": 40,
+    "max_per_run": 200
+  },
+
+  "youtube": {
+    "days": 10,
+    "channels": [
+      { "name": "流亡黯道 官方(台)", "id": "UCLLvV0YZVMdk4Oy_U42b6lQ", "lang": "zh", "poe_only": true },
+      { "name": "ZiggyD Gaming", "id": "UC4mLMb49hqk4y9lVFtfanlg", "lang": "en" },
+      { "name": "GhazzyTV", "id": "UCoZit1xdwD_46j8sZWRKhoA", "lang": "en" },
+      { "name": "Fubgun", "id": "UCPC9EGNDaVOJJyavLfVQpZg", "lang": "en" },
+      { "name": "Palsteron", "id": "UCXp5YOW329ysRDl_LK9P1_g", "lang": "en" },
+      { "name": "Raxxanterax", "id": "UCs20qCPrd1AXRviSTdVCoAg", "lang": "en" },
+      { "name": "jungroan", "id": "UCT6RRo37G6e7GoeZv5pJFBQ", "lang": "en" },
+      { "name": "Lolcohol", "id": "UCW1ulY8s-PJU8oL4F3eS9tA", "lang": "en" },
+      { "name": "Crouching_Tuna", "id": "UCPv_nz2NuWNVcNEDNQII0rg", "lang": "en" },
+      { "name": "Goratha", "id": "UCqAJ4uINwVtBXnKT_DzRwHw", "lang": "en" },
+      { "name": "Pohx", "id": "UCgv2_w0HveLN_JgFGTqwmTw", "lang": "en" },
+      { "name": "Tytykiller", "id": "UCfKc26fpQg6S1yoiDJNeeZw", "lang": "en" },
+      { "name": "Empyriangaming", "id": "UCx6GR83AbXiSX2gesCxSPPw", "lang": "en" },
+      { "name": "Steelmage", "id": "UCXFfqrwNMRSwO9F2hMYWVXQ", "lang": "en" },
+      { "name": "NeverSink", "id": "UCxmBtHo24rYI1uifpPxbgyg", "lang": "en" },
+      { "name": "Zizaran", "id": "UCAG3CiKOUkQysyKCXSFEBPA", "lang": "en" },
+      { "name": "Sanavixx", "id": "UCjVwfthW4eyUQq0X_qF0H7w", "lang": "en" },
+      { "name": "havoc616", "id": "UCJcwQtZokx7drvLbWecjIbw", "lang": "en" }
+    ],
+    "_api_search_說明": "選用：在 GitHub 設定 YT_API_KEY 後，才會額外用關鍵字搜尋 YouTube（可抓到不在清單裡的影片）。",
+    "api_search": {
+      "poe1": ["Path of Exile 3.30 build", "流亡黯道 3.30", "流放之路 3.30"],
+      "poe2": ["Path of Exile 2 build", "流亡黯道2", "流放之路2"]
+    }
+  },
+
+  "ninja": {
+    "poe1": {
+      "min_value": 20, "min_listing": 15, "min_volume": 300,
+      "categories": [
+        ["exchange", "Currency", "currency"],
+        ["exchange", "Fragment", "fragments"],
+        ["exchange", "Essence", "essences"],
+        ["exchange", "DivinationCard", "divination-cards"],
+        ["stash", "UniqueWeapon", "unique-weapons"],
+        ["stash", "UniqueArmour", "unique-armours"],
+        ["stash", "UniqueAccessory", "unique-accessories"],
+        ["stash", "UniqueJewel", "unique-jewels"],
+        ["stash", "UniqueFlask", "unique-flasks"],
+        ["stash", "SkillGem", "skill-gems", "names_only"]
+      ]
+    },
+    "poe2": {
+      "min_value": 0.02, "min_listing": 15, "min_volume": 2,
+      "categories": [
+        ["exchange", "Currency", "currency"],
+        ["exchange", "Fragments", "fragments"],
+        ["exchange", "Runes", "runes"],
+        ["exchange", "Essences", "essences"],
+        ["exchange", "SoulCores", "soul-cores"],
+        ["exchange", "UncutGems", "uncut-gems"],
+        ["exchange", "LineageSupportGems", "lineage-support-gems"],
+        ["exchange", "Idols", "idols"],
+        ["exchange", "Expedition", "expedition"],
+        ["stash", "UniqueWeapons", "unique-weapons"],
+        ["stash", "UniqueArmours", "unique-armours"],
+        ["stash", "UniqueAccessories", "unique-accessories"],
+        ["stash", "UniqueJewels", "unique-jewels"],
+        ["stash", "UniqueCharms", "unique-charms"],
+        ["stash", "UniqueFlasks", "unique-flasks"]
+      ]
+    }
+  },
+
+  "classify": {
+    "poe2": "path\\s*of\\s*exile\\s*2|\\bpoe\\s*2\\b|\\bpoe2\\b|流亡黯道\\s*2|流放之路\\s*2|流亡2|流放2|\\bP2\\b|\\b0\\.[1-9](\\.\\d+)?[a-z]?\\b|\\b1\\.0\\b",
+    "poe1": "path\\s*of\\s*exile\\s*1\\b|\\bpoe\\s*1\\b|\\bpoe1\\b|\\b3\\.[23]\\d\\b|流亡黯道\\s*1|流放1|\\bP1\\b|\\bS[23]\\d\\b",
+    "poe_related": "\\bpoe\\b|poe\\s*[12]|path\\s*of\\s*exile|exile|流亡|流放|\\bninja\\b|\\bpob\\b|league|ascendan|atlas|mirror|divine|exalted|\\bbuild\\b|starter|\\b3\\.[23]\\d\\b|\\b0\\.[1-9]\\b|uber|pinnacle"
+  },
+
+  "keywords": {
+    "_說明": "額外要追蹤的關鍵字（職業、機制、自己關心的東西）。英文會比對 Reddit/YouTube 標題，並自動用台服譯名比對巴哈/B站標題；也可以直接加中文詞。",
+    "poe1": ["Necromancer", "Elementalist", "Occultist", "Juggernaut", "Champion", "Slayer", "Gladiator", "Berserker", "Chieftain", "Deadeye", "Pathfinder", "Warden", "Assassin", "Trickster", "Saboteur", "Inquisitor", "Hierophant", "Guardian", "Ascendant", "Reliquarian", "Luminary"],
+    "poe2": ["Invoker", "Chronomancer", "Stormweaver", "Infernalist", "Blood Mage", "Lich", "Titan", "Warbringer", "Smith of Kitava", "Witchhunter", "Gemling Legionnaire", "Tactician", "Deadeye", "Pathfinder", "Acolyte of Chayula", "Ritualist", "Amazon", "Disciple of Varashta", "Oracle", "Shaman"]
+  },
+
+  "zh_stopwords": ["請問", "問題", "討論", "心得", "閒聊", "情報", "攻略", "其他", "分享", "一下", "可以", "什麼", "怎麼", "這個", "大家", "還是", "有沒有", "是不是", "不是", "沒有", "現在", "一個", "就是", "真的", "自己", "時候", "感覺", "應該", "如何", "為什麼", "目前", "已經", "流亡", "黯道", "流亡黯道", "流放之路", "POE", "poe", "PoE", "求助", "新手", "工具", "更新", "版本", "遊戲", "一些", "這樣", "然後", "不能", "不會", "可能", "需要", "一起", "第一次", "求健檢", "健檢", "關於", "說明", "內容", "簡易", "新增", "加入", "歡迎", "聊天", "集中", "玩家", "官方", "公會", "招生", "招募", "of", "the", "and", "path", "exile", "poe2", "poe1", "請益", "想問", "哪個", "比較", "推薦", "開始", "之後", "還有", "一點", "很多", "不到", "出來", "使用", "選擇", "建議", "大概", "所以", "但是", "因為", "如果", "怎樣", "東西", "時間", "部分", "全部", "最後", "以及", "相關", "整理", "懶人包", "簡單", "完整", "實測", "測試", "嗎", "啊", "了", "流放", "之路", "一切", "好像", "居然", "穩定", "通用", "玩法", "技能", "流派", "賽季", "國服", "國際服", "台服", "影片", "推薦", "分享", "最新", "最強", "真的", "直接", "必看", "不要", "沒想到", "竟然", "終於", "兄弟", "大佬", "萌新", "開荒", "打寶", "一個", "兩個", "這季", "本季", "以上", "以下", "全部", "系列", "版本", "演示", "實機", "思路", "收益", "策略", "傷害"],
+
+  "quick_links": {
+    "poe1": [
+      ["B站｜流放之路 最新", "https://search.bilibili.com/all?keyword=%E6%B5%81%E6%94%BE%E4%B9%8B%E8%B7%AF&order=pubdate"],
+      ["B站｜流放之路 最多播放", "https://search.bilibili.com/all?keyword=%E6%B5%81%E6%94%BE%E4%B9%8B%E8%B7%AF&order=click"],
+      ["NGA｜搜尋 流放之路", "https://bbs.nga.cn/thread.php?key=%E6%B5%81%E6%94%BE%E4%B9%8B%E8%B7%AF"],
+      ["poe.ninja｜流派人氣", "https://poe.ninja/poe1/builds"],
+      ["YouTube｜PoE 最新上傳", "https://www.youtube.com/results?search_query=path+of+exile+build&sp=CAI%253D"],
+      ["Reddit｜r/pathofexile 熱門", "https://www.reddit.com/r/pathofexile/hot/"]
+    ],
+    "poe2": [
+      ["B站｜流放之路2 最新", "https://search.bilibili.com/all?keyword=%E6%B5%81%E6%94%BE%E4%B9%8B%E8%B7%AF2&order=pubdate"],
+      ["B站｜流放之路2 最多播放", "https://search.bilibili.com/all?keyword=%E6%B5%81%E6%94%BE%E4%B9%8B%E8%B7%AF2&order=click"],
+      ["NGA｜搜尋 流放之路2", "https://bbs.nga.cn/thread.php?key=%E6%B5%81%E6%94%BE%E4%B9%8B%E8%B7%AF2"],
+      ["poe.ninja｜流派人氣", "https://poe.ninja/poe2/builds"],
+      ["YouTube｜PoE2 最新上傳", "https://www.youtube.com/results?search_query=path+of+exile+2+build&sp=CAI%253D"],
+      ["Reddit｜r/PathOfExile2 熱門", "https://www.reddit.com/r/PathOfExile2/hot/"]
+    ]
+  }
+}

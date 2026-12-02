@@ -1,0 +1,4 @@
+requests>=2.31
+jieba>=0.42.1
+opencc-python-reimplemented>=0.1.7
+anthropic>=2.14.0

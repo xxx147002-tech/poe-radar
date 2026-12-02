@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POE 熱度雷達</title>
+<meta name="description" content="Path of Exile 1/2 跨平台熱度追蹤：Reddit、巴哈姆特、YouTube、poe.ninja 物價">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23c8742e'/><circle cx='16' cy='16' r='8' fill='none' stroke='%23fff' stroke-width='2.5'/><circle cx='16' cy='16' r='2.5' fill='%23fff'/></svg>">
+<style>
+:root{
+  --bg:#f6f4f0; --panel:#ffffff; --panel2:#f1eee8; --text:#1d1b18; --muted:#6d675e; --line:#e3ded5;
+  --accent:#b5621f; --accent-soft:#f6e6d6; --up:#1f8a4c; --down:#c0392b; --hot:#d9480f;
+  --reddit:#ff4500; --baha:#1f9fc8; --yt:#e62117; --bili:#e8628f; --nga:#8a5a2b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121110; --panel:#1b1a18; --panel2:#24221f; --text:#ece8e1; --muted:#9c958a; --line:#2f2c28;
+    --accent:#e08a3c; --accent-soft:#3a2a1c; --up:#4cc38a; --down:#f07167; --hot:#ff8c42;
+    --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121110; --panel:#1b1a18; --panel2:#24221f; --text:#ece8e1; --muted:#9c958a; --line:#2f2c28;
+  --accent:#e08a3c; --accent-soft:#3a2a1c; --up:#4cc38a; --down:#f07167; --hot:#ff8c42;
+  --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap>*,.grid2>*{min-width:0}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px;letter-spacing:.5px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo i{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:5px 14px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.meta{color:var(--muted);font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+.spacer{flex:1}
+.iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:5px 9px;cursor:pointer;font:inherit;font-size:13px}
+nav.jump{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav.jump a{font-size:13px;color:var(--muted);padding:3px 10px;border-radius:999px;white-space:nowrap}
+nav.jump a:hover{background:var(--panel2);color:var(--text)}
+main{padding:18px 0 40px}
+section{margin-bottom:28px;scroll-margin-top:110px}
+h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2 small{font-weight:400;color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.kwbox{padding:14px}
+.kwbox h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;color:var(--text);font-family:inherit;display:inline-flex;gap:5px;align-items:center}
+.chip b{font-weight:700}
+.chip .n{color:var(--muted);font-size:12px}
+.chip.cross{border-color:var(--accent);background:var(--accent-soft)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.on .n{color:#fff}
+.chip .d{font-size:11px;font-weight:700}
+.up{color:var(--up)} .down{color:var(--down)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.toolbar input{flex:1;min-width:160px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:7px 11px;font:inherit}
+.f{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:8px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.f.on{color:var(--text);border-color:var(--text);font-weight:700}
+.posts{overflow:hidden}
+.post{display:grid;grid-template-columns:46px 1fr;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);align-items:start}
+.post:last-child{border-bottom:0}
+.heat{text-align:center;font-weight:800;font-size:16px;line-height:1.1;padding-top:2px}
+.heat small{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.heat.h90{color:var(--hot)}
+.ttl{font-weight:600;word-break:break-word}
+.sub{color:var(--muted);font-size:12.5px;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.src{font-weight:700;font-size:11px;border-radius:4px;padding:0 6px;color:#fff}
+.src.reddit{background:var(--reddit)} .src.bahamut{background:var(--baha)} .src.youtube{background:var(--yt)}
+.src.bilibili{background:var(--bili)} .src.nga{background:var(--nga)}
+.ctag{font-size:11px;font-weight:700;border-radius:4px;padding:0 6px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.ctag.ai::after{content:" ·AI";color:var(--muted);font-weight:500}
+.trn{font-size:13.5px;margin-top:3px;color:var(--text);opacity:.88;word-break:break-word;display:flex;gap:6px;align-items:baseline}
+.trl{flex:none;font-size:10.5px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;line-height:1.5}
+.vid .trn{font-size:12.5px}
+.terms{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.term{font-size:11.5px;border-radius:4px;padding:0 6px;background:var(--accent-soft);color:var(--accent)}
+.term b{font-weight:600;color:var(--text);margin-right:3px}
+.catbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.catbar .chip .n{font-variant-numeric:tabular-nums}
+.chip .zh{color:var(--muted);font-size:12px}
+.chip.on .zh{color:#fff}
+.mkt .zh{color:var(--muted);font-size:12.5px;margin-left:6px;font-weight:500}
+.mrow{cursor:pointer}
+.mrow:hover td,.mrow.open td{background:var(--panel2)}
+.mrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mrow.open td{border-bottom-color:transparent}
+.more2{color:var(--accent);font-weight:700;margin-left:8px;white-space:nowrap}
+.flag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:4px;border:1px solid var(--line);color:var(--text)}
+.flag.hot{border-color:var(--hot)}
+.flag.warn{border-color:var(--down);color:var(--down)}
+.flag.ai{background:var(--accent);border-color:var(--accent);color:#fff}
+tr.why td{background:var(--panel2);padding:0 12px 14px}
+.whybox{display:grid;gap:8px;font-size:13.5px;max-width:860px}
+.ai-reason{background:var(--accent-soft);border-radius:8px;padding:8px 11px;line-height:1.6}
+.ai-reason b{color:var(--accent);margin-right:6px}
+.signals{margin:0;padding-left:18px;display:grid;gap:2px}
+.wh{font-weight:700;font-size:12.5px;color:var(--muted)}
+.links2{margin:0;padding-left:0;list-style:none;display:grid;gap:4px}
+.links2 a{word-break:break-word}
+.links2 a:hover{text-decoration:underline}
+.term.hotterm{outline:1px solid var(--hot)}
+.mods{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
+details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+.whyact{display:flex;gap:8px;flex-wrap:wrap}
+.whyact .f{color:var(--text)}
+.badge{font-size:11px;font-weight:700;border-radius:4px;padding:0 6px}
+.badge.rise{background:var(--hot);color:#fff}
+.badge.new{border:1px solid var(--accent);color:var(--accent)}
+.badge.unk{border:1px solid var(--line);color:var(--muted)}
+.brief{color:var(--muted);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.more{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--accent);padding:10px;font:inherit;font-weight:700;cursor:pointer}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vid{overflow:hidden;display:flex;flex-direction:column}
+.thumb{aspect-ratio:16/9;background:var(--panel2);position:relative;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .views{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.75);color:#fff;font-size:12px;border-radius:4px;padding:1px 6px;font-weight:700}
+.thumb .badge{position:absolute;left:6px;top:6px}
+.vid .body{padding:9px 11px 11px}
+.vid .ttl{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mkt table{width:100%;border-collapse:collapse;font-size:14px}
+.mkt td{padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mkt tr:last-child td{border-bottom:0}
+.mkt td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mkt img{width:28px;height:28px;object-fit:contain;vertical-align:middle}
+.mkt .nm{font-weight:600}
+.mkt .cat{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.links a{padding:12px 14px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.links a span{color:var(--muted)}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.status{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
+.status .ok::before{content:"●";color:var(--up);margin-right:4px}
+.status .bad::before{content:"●";color:var(--down);margin-right:4px}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+@media (max-width:560px){
+  .post{grid-template-columns:38px 1fr;padding:10px 12px;gap:10px}
+  .mkt td{padding:7px 8px}
+  .mkt .hide-s{display:none}
+  .logo{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="logo"><i></i>POE 熱度雷達</div>
+      <div class="seg" id="gameSeg">
+        <button data-g="poe1">POE 1</button>
+        <button data-g="poe2">POE 2</button>
+      </div>
+      <div class="meta"><span class="pill" id="league">—</span><span id="updated">載入中…</span></div>
+      <div class="spacer"></div>
+      <button class="iconbtn" id="themeBtn" title="切換深淺色">◐</button>
+    </div>
+    <nav class="jump">
+      <a href="#kw">🔥 趨勢關鍵字</a><a href="#cats">🗂 分類</a><a href="#posts">💬 熱門討論</a><a href="#videos">▶ 熱門影片</a><a href="#market">💰 物價異動</a><a href="#links">🔗 快速入口</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="kw">
+    <h2>🔥 趨勢關鍵字 <small>點一下可以篩選下方的討論和影片</small></h2>
+    <div class="grid2">
+      <div class="panel kwbox"><h3>英文圈（Reddit / YouTube）· 物品、技能、職業</h3><div class="chips" id="kwEn"></div></div>
+      <div class="panel kwbox"><h3>中文圈（巴哈 / 中文影片）· 熱門詞</h3><div class="chips" id="kwZh"></div></div>
+    </div>
+    <div class="note">框線上色＝跨平台同時出現。▲▼ 為和昨天相比的提及次數變化。</div>
+  </section>
+
+  <section id="cats">
+    <h2>🗂 分類 <small id="catNote">點一下分類，下方的討論和影片都會只顯示該類；數字旁的 ▲▼ 是和昨天比</small></h2>
+    <div class="catbar" id="catBar"></div>
+  </section>
+
+  <section id="posts">
+    <h2>💬 熱門討論 <small id="postCount"></small></h2>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="搜尋標題（中英文都可以，例如：魔血、Mageblood、拓荒）">
+      <button class="f on" data-src="all">全部</button>
+      <button class="f" data-src="reddit">Reddit</button>
+      <button class="f" data-src="bahamut">巴哈</button>
+      <button class="f" data-src="nga" id="ngaBtn" hidden>NGA</button>
+      <span style="width:6px"></span>
+      <button class="f on" data-sort="heat">熱度</button>
+      <button class="f" data-sort="rising">上升中</button>
+      <button class="f" data-sort="new">最新</button>
+    </div>
+    <div class="panel posts" id="postList"></div>
+  </section>
+
+  <section id="videos">
+    <h2>▶ 熱門影片 <small>依「觀看數 ÷ 上架時間」排序，越新越快爆的越前面</small></h2>
+    <div class="toolbar">
+      <button class="f on" data-vsrc="all">全部</button>
+      <button class="f" data-vsrc="youtube">YouTube</button>
+      <button class="f" data-vsrc="bilibili">B站</button>
+    </div>
+    <div class="vids" id="vidList"></div>
+  </section>
+
+  <section id="market">
+    <h2>💰 物價異動 <small id="mktNote"></small></h2>
+    <div class="tabs" id="mktTabs">
+      <button class="f on" data-m="up24">24 小時漲幅</button>
+      <button class="f" data-m="up7">7 日漲幅</button>
+      <button class="f" data-m="down7">7 日跌幅</button>
+      <button class="f" data-m="volume">成交量最大</button>
+    </div>
+    <div class="panel mkt" id="mktList"></div>
+    <div class="note">資料來源 poe.ninja，已過濾掉成交量太少的物品。點任一列可展開「為什麼漲」：相關討論、詞綴相關的熱門技能、以及有哪些流派在用。💬＝有討論提到　🔥＝詞綴機制正熱門　⚠＝流通量少容易被炒</div>
+  </section>
+
+  <section id="links">
+    <h2>🔗 快速入口 <small>想看更多時一鍵直達</small></h2>
+    <div class="links" id="linkList"></div>
+  </section>
+
+  <section>
+    <h2 style="font-size:14px">資料來源狀態</h2>
+    <div class="status" id="status"></div>
+    <div class="note" id="statusNote">每 2 小時自動更新。Reddit 分數透過公開鏡像取得，24 小時內的新文分數可能偏低。遊戲名詞譯名採台服官方翻譯（與流亡編年史相同）。</div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const store = {
+    get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+  const SRC_NAME = {reddit: "Reddit", bahamut: "巴哈", youtube: "YouTube", bilibili: "B站", nga: "NGA"};
+  let CAT_NAME = {};
+  let DATA = null;
+  const st = {
+    game: (location.hash.match(/poe[12]/) || [])[0] || store.get("game", "poe1"),
+    src: "all", sort: "heat", q: "", vsrc: "all", cat: "all", m: "up24", limit: 40, open: new Set()
+  };
+
+  // ---------- theme
+  const applyTheme = t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+  applyTheme(store.get("theme", ""));
+  $("#themeBtn").onclick = () => {
+    const cur = document.documentElement.dataset.theme ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const nx = cur === "dark" ? "light" : "dark";
+    applyTheme(nx); store.set("theme", nx);
+  };
+
+  // ---------- helpers
+  const ago = ts => {
+    const h = (Date.now() / 1000 - ts) / 3600;
+    if (h < 1) return Math.max(1, Math.round(h * 60)) + " 分鐘前";
+    if (h < 48) return Math.round(h) + " 小時前";
+    return Math.round(h / 24) + " 天前";
+  };
+  const num = n => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(0) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
+  const pct = p => p == null ? "—" : `<span class="${p >= 0 ? "up" : "down"}">${p >= 0 ? "+" : ""}${Math.abs(p) >= 100 ? Math.round(p) : p.toFixed(1)}%</span>`;
+  const matchQ = x => {
+    if (!st.q) return true;
+    const q = st.q.toLowerCase();
+    return x.title.toLowerCase().includes(q) || (x.title_zh || "").toLowerCase().includes(q) ||
+      (x.terms || []).some(([en, zh]) => en.toLowerCase() === q || zh === st.q);
+  };
+  const matchCat = x => st.cat === "all" || x.cat === st.cat;
+  // 標題：顯示原文；國外標題在旁邊附上繁中翻譯備註，沒有翻譯時至少標出遊戲名詞的台服譯名
+  const titleBlock = (x, cls = "ttl") => {
+    const note = x.title_zh ? `<div class="trn"><span class="trl">譯</span>${esc(x.title_zh)}</div>` : "";
+    const terms = !x.title_zh && x.terms?.length
+      ? `<div class="terms">${x.terms.slice(0, 5).map(([en, zh]) => `<span class="term"><b>${esc(en)}</b>${esc(zh)}</span>`).join("")}</div>` : "";
+    return `<div class="${cls}">${esc(x.title)}</div>${note}${terms}`;
+  };
+  const catTag = x => x.cat && x.cat !== "other" ? `<span class="ctag${x.cat_by === "ai" ? " ai" : ""}">${esc(CAT_NAME[x.cat] || x.cat)}</span>` : "";
+
+  function price(v, unit) {
+    if (v == null) return "—";
+    const r = unit?.rates || {};
+    if (unit?.primary === "chaos") {
+      const div = r.divine ? v * r.divine : null;
+      if (div && div >= 1) return `${div >= 100 ? Math.round(div) : div.toFixed(1)} <small>div</small>`;
+      return `${v >= 100 ? Math.round(v) : +v.toFixed(1)} <small>c</small>`;
+    }
+    if (v < 1 && r.exalted) return `${Math.max(1, Math.round(v * r.exalted))} <small>ex</small>`;
+    return `${v >= 100 ? Math.round(v) : +v.toFixed(2)} <small>div</small>`;
+  }
+  const icon = u => !u ? "" : u.startsWith("http") ? u : "https://web.poecdn.com" + u;
+
+  // ---------- render
+  function renderHeader() {
+    const g = DATA.games[st.game];
+    $$("#gameSeg button").forEach(b => b.classList.toggle("on", b.dataset.g === st.game));
+    $("#league").textContent = g?.league?.name || "—";
+    const t = new Date(DATA.generated_at * 1000);
+    $("#updated").textContent = "更新於 " + t.toLocaleString("zh-TW", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"}) + "（" + ago(DATA.generated_at) + "）";
+  }
+
+  function chip(r) {
+    let d = "";
+    if (r.prev == null) d = `<span class="d up">新</span>`;
+    else if (r.count > r.prev) d = `<span class="d up">▲${r.count - r.prev}</span>`;
+    else if (r.count < r.prev) d = `<span class="d down">▼${r.prev - r.count}</span>`;
+    const on = st.q && st.q.toLowerCase() === r.term.toLowerCase();
+    return `<button class="chip kw${r.cross ? " cross" : ""}${on ? " on" : ""}" data-term="${esc(r.term)}" title="${esc(r.sources.map(s => SRC_NAME[s]).join("、"))}"><b>${esc(r.term)}</b>${r.zh ? `<span class="zh">${esc(r.zh)}</span>` : ""}<span class="n">${r.count}</span>${d}</button>`;
+  }
+  function renderCats() {
+    const G = DATA.games[st.game] || {};
+    const cats = G.cats || {}, yd = G.cats_yday || null;
+    const total = Object.values(cats).reduce((a, b) => a + b, 0);
+    const rows = (DATA.categories || []).filter(([c]) => cats[c]).sort((a, b) => cats[b[0]] - cats[a[0]]);
+    $("#catBar").innerHTML = `<button class="chip${st.cat === "all" ? " on" : ""}" data-cat="all"><b>全部</b><span class="n">${total}</span></button>` +
+      rows.map(([c, n]) => {
+        let d = "";
+        if (yd && yd[c] != null) { const diff = cats[c] - yd[c]; if (diff) d = `<span class="d ${diff > 0 ? "up" : "down"}">${diff > 0 ? "▲" : "▼"}${Math.abs(diff)}</span>`; }
+        return `<button class="chip${st.cat === c ? " on" : ""}" data-cat="${c}"><b>${esc(n)}</b><span class="n">${cats[c]}</span>${d}</button>`;
+      }).join("");
+    $$("#catBar .chip").forEach(b => b.onclick = () => { st.cat = b.dataset.cat; st.limit = 40; renderCats(); renderPosts(); renderVideos(); });
+    $("#catNote").textContent = DATA.ai ? "由 AI 依標題內容分類；點一下可篩選下方的討論和影片，▲▼ 為和昨天比" : "依標籤與關鍵字自動分類；點一下可篩選下方的討論和影片，▲▼ 為和昨天比";
+  }
+  function renderKw() {
+    const k = DATA.games[st.game]?.keywords || {en: [], zh: []};
+    $("#kwEn").innerHTML = k.en.slice(0, 30).map(chip).join("") || `<span class="empty">目前沒有足夠資料</span>`;
+    $("#kwZh").innerHTML = k.zh.slice(0, 30).map(chip).join("") || `<span class="empty">目前沒有足夠資料</span>`;
+    $$(".chip.kw").forEach(c => c.onclick = () => {
+      const t = c.dataset.term;
+      st.q = st.q.toLowerCase() === t.toLowerCase() ? "" : t;
+      $("#q").value = st.q; st.limit = 40;
+      renderKw(); renderPosts(); renderVideos();
+      if (st.q) $("#posts").scrollIntoView({behavior: "smooth"});
+    });
+  }
+
+  function postRow(x) {
+    const metrics = x.src === "reddit" ? `▲ ${num(x.score)} · 💬 ${num(x.comments)}`
+      : x.src === "nga" ? `💬 ${num(x.comments)}`
+      : `GP ${num(x.gp)} · 💬 ${num(x.comments)} · 👁 ${num(x.views)}`;
+    const when = x.created ? ago(x.created) : (x.last_reply ? "最後回覆 " + x.last_reply : "");
+    const tag = [x.flair, x.sub].filter(Boolean).map(esc).join(" · ");
+    return `<div class="post">
+      <div class="heat${x.heat >= 90 ? " h90" : ""}">${x.heat}<small>熱度</small></div>
+      <div style="min-width:0">
+        <a href="${esc(x.url)}" target="_blank" rel="noopener">${titleBlock(x)}</a>
+        ${x.brief ? `<div class="brief">${esc(x.brief)}</div>` : ""}
+        <div class="sub"><span class="src ${x.src}">${SRC_NAME[x.src]}</span>${catTag(x)}
+          ${x.rising ? `<span class="badge rise">🔺 上升中</span>` : ""}${x.new ? `<span class="badge new">新進榜</span>` : ""}
+          <span>${metrics}</span><span>${esc(when)}</span>${tag ? `<span>${tag}</span>` : ""}</div>
+      </div></div>`;
+  }
+  function renderPosts() {
+    let list = (DATA.games[st.game]?.posts || []).filter(x => (st.src === "all" || x.src === st.src) && matchQ(x) && matchCat(x));
+    if (st.sort === "rising") list = list.filter(x => (x.velocity || 0) > 0).sort((a, b) => (b.rising - a.rising) || (b.velocity / (b.metric + 10)) - (a.velocity / (a.metric + 10)));
+    else if (st.sort === "new") list = [...list].sort((a, b) => (b.created || b.sn || 0) - (a.created || a.sn || 0));
+    else list = [...list].sort((a, b) => b.heat - a.heat || b.raw - a.raw);
+    $("#postCount").textContent = `${list.length} 則` + (st.q ? `（篩選：${st.q}）` : "");
+    const html = list.slice(0, st.limit).map(postRow).join("");
+    $("#postList").innerHTML = (html || `<div class="empty">${st.sort === "rising" ? "需要至少兩次更新才能計算上升速度，稍後再看看" : "沒有符合的結果"}</div>`) +
+      (list.length > st.limit ? `<button class="more" id="morePosts">顯示更多（還有 ${list.length - st.limit} 則）</button>` : "");
+    const m = $("#morePosts"); if (m) m.onclick = () => { st.limit += 40; renderPosts(); };
+  }
+
+  function renderVideos() {
+    const list = (DATA.games[st.game]?.videos || []).filter(x => (st.vsrc === "all" || x.src === st.vsrc) && matchQ(x) && matchCat(x));
+    $("#vidList").innerHTML = list.slice(0, 24).map(x => `
+      <a class="panel vid" href="${esc(x.url)}" target="_blank" rel="noopener">
+        <div class="thumb">${x.thumb ? `<img loading="lazy" src="${esc(x.thumb)}" alt="" onerror="this.remove()">` : ""}
+          <span class="views">👁 ${num(x.views)}</span>
+          ${x.rising ? `<span class="badge rise">🔺 上升中</span>` : x.game === "unknown" ? `<span class="badge unk" style="background:var(--panel)">未分類</span>` : ""}</div>
+        <div class="body">${titleBlock(x)}
+          <div class="sub"><span class="src ${x.src}">${SRC_NAME[x.src]}</span>${catTag(x)}<span>${esc(x.author)}</span><span>${ago(x.created)}</span></div></div>
+      </a>`).join("") || `<div class="panel empty" style="grid-column:1/-1">沒有符合的影片</div>`;
+  }
+
+  function renderMarket() {
+    const mk = DATA.games[st.game]?.market;
+    $$("#mktTabs .f").forEach(b => b.classList.toggle("on", b.dataset.m === st.m));
+    if (!mk) { $("#mktList").innerHTML = `<div class="empty">物價資料暫時無法取得</div>`; $("#mktNote").textContent = ""; return; }
+    $("#mktNote").textContent = `追蹤 ${mk.tracked} 項流通物品`;
+    const linkList = (arr) => arr.map(m => `<li><span class="src ${m.src}">${SRC_NAME[m.src] || m.src}</span> <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.title)}</a></li>`).join("");
+    const CONF = {high: "把握高", medium: "把握中", low: "把握低"};
+    const rows = (mk[st.m] || []).map((x, i) => {
+      const w = x.why || {};
+      const open = st.open.has(x.url);
+      const flags = [
+        w.ai ? `<span class="flag ai" title="AI 推測">AI</span>` : "",
+        w.mention_count ? `<span class="flag" title="社群討論數">💬${w.mention_count}</span>` : "",
+        (w.hot_terms || []).length ? `<span class="flag hot" title="詞綴相關的熱門關鍵字">🔥</span>` : "",
+        x.listing != null && x.listing < 30 ? `<span class="flag warn" title="流通量很少">⚠ 少量</span>` : "",
+      ].join("");
+      const detail = !open ? "" : `<tr class="why"><td colspan="5"><div class="whybox">
+        ${w.ai ? `<div class="ai-reason"><b>AI 推測（${CONF[w.ai.confidence] || ""}）</b>${esc(w.ai.reason)}</div>` : ""}
+        <ul class="signals">${(w.signals || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        ${(w.mentions || []).length ? `<div class="wh">直接提到它的討論</div><ul class="links2">${linkList(w.mentions)}</ul>` : ""}
+        ${(w.mod_terms || []).length ? `<div class="wh">詞綴裡的技能／機制</div><div class="terms">${w.mod_terms.map(([en, z]) => {
+            const hot = (w.hot_terms || []).some(h => h[0] === en);
+            return `<span class="term${hot ? " hotterm" : ""}"><b>${esc(en)}</b>${esc(z || "")}${hot ? " 🔥" : ""}</span>`; }).join("")}</div>` : ""}
+        ${(w.related || []).length ? `<div class="wh">和這些機制有關的熱門內容</div><ul class="links2">${linkList(w.related)}</ul>` : ""}
+        ${(w.mods || []).length ? `<details><summary>詞綴</summary><ul class="mods">${w.mods.map(m => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
+        <div class="whyact">${w.builds_url ? `<a class="f" href="${esc(w.builds_url)}" target="_blank" rel="noopener">看哪些流派在用 ↗</a>` : ""}
+          <a class="f" href="${esc(x.url)}" target="_blank" rel="noopener">poe.ninja 價格走勢 ↗</a></div>
+      </div></td></tr>`;
+      return `<tr class="mrow${open ? " open" : ""}" data-u="${esc(x.url)}" tabindex="0" role="button" aria-expanded="${open}">
+      <td style="width:40px">${x.icon ? `<img loading="lazy" src="${esc(icon(x.icon))}" alt="" onerror="this.remove()">` : ""}</td>
+      <td><span class="nm">${esc(x.name)}</span>${x.zh ? `<span class="zh">${esc(x.zh)}</span>` : ""}
+        <div class="cat">${esc(x.cat)}${x.listing != null ? ` · 刊登 ${num(x.listing)}` : ""} ${flags}<span class="more2">${open ? "收起 ▴" : "為什麼？▾"}</span></div></td>
+      <td class="num">${price(x.value, mk.unit)}</td>
+      <td class="num">${st.m === "volume" ? "" : "24h "}${pct(x.ch24)}</td>
+      <td class="num hide-s">7d ${pct(x.ch7)}</td></tr>${detail}`;
+    }).join("");
+    $("#mktList").innerHTML = rows ? `<table>${rows}</table>` : `<div class="empty">沒有資料</div>`;
+    $$("#mktList .mrow").forEach(r => {
+      const toggle = () => { const u = r.dataset.u; st.open.has(u) ? st.open.delete(u) : st.open.add(u); renderMarket(); };
+      r.onclick = e => { if (!e.target.closest("a")) toggle(); };
+      r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+    });
+  }
+
+  function renderLinks() {
+    const l = DATA.games[st.game]?.quick_links || [];
+    $("#linkList").innerHTML = l.map(([n, u]) => `<a class="panel" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}<span>↗</span></a>`).join("");
+  }
+
+  function renderStatus() {
+    $("#status").innerHTML = Object.entries(DATA.status || {}).filter(([k]) => !k.startsWith("ninja-league"))
+      .map(([k, v]) => `<span class="${v.ok ? "ok" : "bad"}" title="${esc(v.error || "")}">${esc(k)}${v.ok ? "" : "（失敗）"}</span>`).join("");
+  }
+
+  function renderAll() {
+    CAT_NAME = Object.fromEntries(DATA.categories || []);
+    $("#ngaBtn").hidden = !Object.values(DATA.games).some(g => (g.posts || []).some(x => x.src === "nga"));
+    renderHeader(); renderKw(); renderCats(); renderPosts(); renderVideos(); renderMarket(); renderLinks(); renderStatus();
+  }
+
+  // ---------- events
+  $$("#gameSeg button").forEach(b => b.onclick = () => {
+    st.game = b.dataset.g; st.q = ""; $("#q").value = ""; st.limit = 40;
+    store.set("game", st.game); history.replaceState(null, "", "#" + st.game); renderAll();
+  });
+  $$("#posts [data-src]").forEach(b => b.onclick = () => { st.src = b.dataset.src; st.limit = 40; $$("#posts [data-src]").forEach(x => x.classList.toggle("on", x === b)); renderPosts(); });
+  $$("#posts [data-sort]").forEach(b => b.onclick = () => { st.sort = b.dataset.sort; st.limit = 40; $$("#posts [data-sort]").forEach(x => x.classList.toggle("on", x === b)); renderPosts(); });
+  $$("#videos [data-vsrc]").forEach(b => b.onclick = () => { st.vsrc = b.dataset.vsrc; $$("#videos [data-vsrc]").forEach(x => x.classList.toggle("on", x === b)); renderVideos(); });
+  $$("#mktTabs .f").forEach(b => b.onclick = () => { st.m = b.dataset.m; renderMarket(); });
+  let tmr; $("#q").oninput = e => { clearTimeout(tmr); tmr = setTimeout(() => { st.q = e.target.value.trim(); st.limit = 40; renderKw(); renderPosts(); renderVideos(); }, 200); };
+
+  // ---------- load
+  const src = window.POE_DATA ? Promise.resolve(window.POE_DATA) : fetch("data/latest.json?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  src.then(d => { DATA = d; if (!DATA.games[st.game]) st.game = "poe1"; renderAll(); })
+    .catch(e => { $("#updated").textContent = "資料載入失敗（" + e.message + "）"; $("#postList").innerHTML = `<div class="empty">還沒有資料。第一次部署後請等自動更新跑完（約 3–5 分鐘）。</div>`; });
+})();
+</script>
+</body>
+</html>

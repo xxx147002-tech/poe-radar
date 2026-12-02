@@ -1,0 +1,67 @@
+name: 更新熱度資料
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"   # 每 2 小時（UTC 時間）
+  workflow_dispatch:          # 可以在 Actions 頁面手動按「Run workflow」
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+
+      - name: 收集資料
+        env:
+          # 從已上線的網站讀回上一次的資料，用來計算「上升中」與「和昨天比」
+          PREV_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NGA_COOKIE: ${{ secrets.NGA_COOKIE }}
+        run: python collector/collect.py
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # GitHub 會停用 60 天沒有任何 commit 的排程；超過 40 天就自動提交一個小檔案保持運作
+      - name: 保持排程運作
+        continue-on-error: true
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 3456000 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            date -u > .keepalive
+            git add .keepalive
+            git commit -m "keepalive"
+            git push
+          fi
