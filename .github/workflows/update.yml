@@ -2,7 +2,7 @@ name: 更新熱度資料
 
 on:
   schedule:
-    - cron: "23 */2 * * *"   # 每 2 小時（UTC 時間）
+    - cron: "17 */2 * * *"   # 每 2 小時（UTC 時間）
   workflow_dispatch:          # 可以在 Actions 頁面手動按「Run workflow」
   push:
     branches: [main]
