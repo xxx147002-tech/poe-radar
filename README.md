@@ -15,7 +15,9 @@
 **額外功能**
 - **中文譯名**：英文標題裡的遊戲名詞（物品、技能、昇華職業、機制）會標出台服譯名，和流亡編年史用的是同一套官方翻譯
 - **分類**：流派、賺錢策略、攻略教學、做裝、物價交易、掉寶成果、新聞改版、問題求助、心得討論、工具、搞笑閒聊
-- **AI 翻譯（選用）**：設定 Claude API 金鑰後，英文標題整句翻成繁中，分類也改由 AI 判斷（更準）
+- **整句翻譯（免費）**：英文標題（Reddit、YouTube）預設用 Google 翻譯整句翻成繁中，遊戲名詞會先換成台服譯名再翻
+- **AI 翻譯（選用）**：設定 Claude API 金鑰後，改由 Claude 翻譯（更自然），分類也改由 AI 判斷（更準）
+- **手動更新**：標題列的「手動更新」會開啟 GitHub Actions，按 **Run workflow** 就會立刻重抓資料（要登入你的 GitHub 帳號）
 - **物價為什麼漲**：物價表點一下任一列，會展開交叉比對結果
   - 哪些討論／影片直接提到這件物品
   - 它詞綴裡的技能、輔助寶石、機制（例如 Hateforge → 盛怒輔助），以及這些機制是不是正在熱門
@@ -67,6 +69,11 @@
 2. GitHub 倉庫 **Settings → Secrets and variables → Actions → New repository secret**
 3. Name 填 `YT_API_KEY`，Secret 貼上金鑰
 搜尋的關鍵字在 `config.json` 的 `api_search`。
+
+## 免費整句翻譯（Google 翻譯）
+不用設定，預設就會開啟：沒有 Claude 金鑰時，英文標題會用 Google 翻譯的公開網址翻成繁中。
+- 這不是官方 API，Google 隨時可能限流或停用；翻不到時網站照常運作，英文標題只會標出遊戲名詞的台服譯名
+- 每次最多翻 200 筆，翻過的會沿用；想關掉就把 `config.json` 的 `ai.free_translate` 改成 `false`
 
 ## 選用：AI 整句翻譯＋分類（Claude）
 1. 到 console.anthropic.com 註冊、儲值，建立 **API Key**

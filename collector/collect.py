@@ -745,6 +745,10 @@ def main():
             for k in ("title_zh", "cat", "cat_by", "ai_done"):
                 if k in p:
                     x[k] = p[k]
+        elif p and p.get("mt_done") and p.get("title") == x["title"]:
+            for k in ("title_zh", "mt_done"):
+                if k in p:
+                    x[k] = p[k]
 
     # ---- 每個遊戲要顯示的內容
     shown = {}
@@ -765,9 +769,23 @@ def main():
         todo.sort(key=lambda x: -x.get("heat", 0))
         n = run_source("AI 翻譯/分類", lambda: [None] * translate.run(todo, CFG.get("ai", {}), log))
         STATUS["AI 翻譯/分類"]["pending"] = max(0, len(todo) - (len(n) if n else 0))
+    elif translate.mt_enabled(CFG.get("ai", {})):
+        # 免費：沒有 AI 金鑰時，用 Google 翻譯把英文標題翻成繁中（只翻會顯示、還沒翻過的；熱度高的先）
+        seen, todo = set(), []
+        for g in GAMES:
+            for x in shown[g][1] + shown[g][2]:
+                if (not x.get("mt_done") and not x.get("ai_done") and x["id"] not in seen
+                        and x.get("lang") != "zh" and x["src"] not in ZH_SOURCES
+                        and re.search(r"[A-Za-z]{2}", x["title"]) and not re.search(r"[一-鿿]{2}", x["title"])):
+                    seen.add(x["id"])
+                    todo.append(x)
+        todo.sort(key=lambda x: -x.get("heat", 0))
+        n = run_source("Google 翻譯", lambda: [None] * translate.mt_run(todo, CFG.get("ai", {}), log))
+        STATUS["Google 翻譯"]["pending"] = max(0, len(todo) - (len(n) if n else 0))
 
     out = {"generated_at": int(NOW), "status": STATUS, "games": {},
-           "categories": categorize.CATEGORIES, "ai": translate.enabled()}
+           "categories": categorize.CATEGORIES, "ai": translate.enabled(),
+           "repo": os.environ.get("GITHUB_REPOSITORY")}
     today = dt.datetime.fromtimestamp(NOW, dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d")
     for g in GAMES:
         gi, posts, videos = shown[g]

@@ -1,7 +1,7 @@
 """選用：用 Claude 把英文標題翻成繁體中文，並順便分類。
 
-只有在 GitHub Secrets 設定了 ANTHROPIC_API_KEY 才會執行；沒設定時網站照常運作，
-英文標題只會標出遊戲專有名詞的台服譯名（glossary.py），分類用規則（categorize.py）。
+只有在 GitHub Secrets 設定了 ANTHROPIC_API_KEY 才會執行；沒設定時改用免費的 Google 翻譯（mt_run），
+分類用規則（categorize.py）。兩種都失敗時，英文標題只會標出遊戲專有名詞的台服譯名（glossary.py）。
 
 每次只處理「新出現」的標題，翻過的會從上一次的資料沿用，不會重複花錢。
 """
@@ -154,6 +154,88 @@ def enabled():
     return bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
+# ---- 免費：Google 翻譯（非官方網址，不需要金鑰）----
+# 沒有設定 ANTHROPIC_API_KEY 時使用。這不是官方 API，Google 隨時可能限流或停用；
+# 失敗時網站照常運作，只是英文標題退回「標出遊戲名詞的台服譯名」。
+
+MT_URL = "https://translate.googleapis.com/translate_a/single"
+_SESSION = None
+
+
+def mt_enabled(cfg):
+    return not enabled() and cfg.get("free_translate", True)
+
+
+# 詞庫沒有、但 Google 常翻錯的社群用語（和上面 SYSTEM 的玩家黑話一致）
+MT_EXTRA = [("Path of Exile", "流亡黯道"), ("league start", "開季"), ("league starter", "開季流派"),
+            ("campaign", "劇情"), ("endgame", "終局"), ("SSF", "自力"), ("ascendancy", "昇華")]
+
+
+def _protect(title, terms):
+    """送去翻譯前，先把標題裡的遊戲名詞換成台服譯名，避免被翻成奇怪的字。長詞優先。"""
+    import re
+    for en, zh in sorted(list(terms) + MT_EXTRA, key=lambda t: -len(t[0])):
+        title = re.sub(r"(?<![A-Za-z0-9])" + re.escape(en) + r"(?![A-Za-z0-9])", lambda m: zh, title,
+                       flags=re.IGNORECASE)
+    return title
+
+
+def _google(text, timeout=15):
+    """回傳翻譯結果；被限流時丟出 PermissionError，其他錯誤丟出 RuntimeError。"""
+    global _SESSION
+    import requests
+    if _SESSION is None:
+        _SESSION = requests.Session()
+    try:
+        r = _SESSION.get(MT_URL, params={"client": "gtx", "sl": "en", "tl": "zh-TW", "dt": "t", "q": text},
+                         timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
+    except requests.RequestException as e:
+        raise RuntimeError(e.__class__.__name__)
+    if r.status_code in (403, 429):
+        raise PermissionError(f"HTTP {r.status_code}")
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}")
+    try:
+        return "".join(seg[0] for seg in r.json()[0] if seg and seg[0]).strip()
+    except (ValueError, TypeError, IndexError, KeyError):
+        raise RuntimeError("回傳格式無法解析")
+
+
+def mt_run(items, cfg, log=print):
+    """items：需要翻譯的英文標題（已經排除翻譯過的）。在每筆資料上寫入 title_zh / mt_done。"""
+    import time
+
+    todo = items[: cfg.get("max_per_run", 200)]
+    delay = cfg.get("free_translate_delay", 0.4)
+    done = fails = 0
+    error = None
+    for x in todo:
+        try:
+            zh = _google(_protect(x["title"], x.get("terms", [])))
+        except PermissionError as e:
+            error = f"被限流（{e}）"
+            log(f"  Google 翻譯：{error}，剩下的下次再處理")
+            break
+        except RuntimeError as e:
+            fails += 1
+            if fails >= 3:
+                error = f"連續失敗（{e}）"
+                log(f"  Google 翻譯：{error}，剩下的下次再處理")
+                break
+            time.sleep(delay)
+            continue
+        fails = 0
+        if zh and zh != x["title"]:
+            x["title_zh"] = zh
+        x["mt_done"] = True
+        done += 1
+        time.sleep(delay)
+    log(f"  Google 翻譯：完成 {done} 筆")
+    if error and done == 0:
+        raise RuntimeError(f"Google 翻譯{error}，這次沒有翻到任何標題")  # 讓頁面底部的狀態顯示失敗
+    return done
+
+
 def run(items, cfg, log=print):
     """items：需要處理的資料（已經排除翻譯過的）。直接在每筆資料上寫入 title_zh / cat / cat_by。"""
     import anthropic
@@ -206,6 +288,9 @@ def run(items, cfg, log=print):
             x = batch[r["i"]]
             if r.get("zh", "").strip():
                 x["title_zh"] = r["zh"].strip()
+            elif x.get("mt_done"):
+                x.pop("title_zh", None)  # 換成 AI 後，Claude 判斷不用翻的標題不保留舊的機器翻譯
+            x.pop("mt_done", None)
             if r.get("cat") in CAT_IDS:
                 x["cat"] = r["cat"]
                 x["cat_by"] = "ai"

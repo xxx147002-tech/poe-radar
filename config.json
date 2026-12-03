@@ -28,11 +28,13 @@
   },
 
   "ai": {
-    "_說明": "選用。在 GitHub Secrets 設定 ANTHROPIC_API_KEY 後，會用 Claude 翻譯英文標題並分類。",
+    "_說明": "選用。在 GitHub Secrets 設定 ANTHROPIC_API_KEY 後，會用 Claude 翻譯英文標題並分類。沒設定時改用免費的 Google 翻譯（free_translate 設 false 可關閉；free_translate_delay 是每筆之間等待的秒數）。",
     "model": "claude-opus-5-5",
     "effort": "low",
     "batch_size": 40,
-    "max_per_run": 200
+    "max_per_run": 200,
+    "free_translate": true,
+    "free_translate_delay": 0.4
   },
 
   "youtube": {
