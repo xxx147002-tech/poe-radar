@@ -1,0 +1,56 @@
+name: 自動排程（接力）
+
+# GitHub 內建的 schedule 在這個 repo 一直沒有觸發，所以改用「接力」：
+# 每一輪先等 2 小時 → 觸發「更新熱度資料」→ 再觸發自己開始下一輪。
+# 用內建的 GITHUB_TOKEN 觸發 workflow_dispatch 是 GitHub 允許的，不需要另外的權杖。
+#
+# 接力斷掉時（GitHub 故障、有人取消了這一輪）：到 Actions 頁面對「自動排程（接力）」按 Run workflow 重新開始。
+# 想停止自動更新：取消正在執行的那一輪即可。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/scheduler.yml"]  # 只有修改這個檔案時才重新開始，平常改設定不會多開一條接力
+
+permissions:
+  actions: write
+  contents: read
+
+# 同時只保留一條接力：重複啟動時，新的一輪會排隊並取代舊的排隊，最後合併成一條
+concurrency:
+  group: scheduler
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: 等待 2 小時
+        id: wait
+        run: sleep 7140
+
+      - name: 觸發「更新熱度資料」
+        timeout-minutes: 5
+        run: |
+          for i in 1 2 3; do
+            timeout 60 gh workflow run update.yml --ref "$BRANCH" && exit 0
+            sleep 30
+          done
+          exit 1
+
+      - name: 接力下一輪
+        # 更新觸發失敗也要繼續接力；被手動取消、或等待沒有正常完成時就停止（避免沒等待就一直重跑）
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          for i in 1 2 3; do
+            timeout 60 gh workflow run scheduler.yml --ref "$BRANCH" && exit 0
+            sleep 30
+          done
+          exit 1
