@@ -118,6 +118,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 .badge{font-size:11px;font-weight:700;border-radius:4px;padding:0 6px}
 .badge.rise{background:var(--hot);color:#fff}
 .badge.new{border:1px solid var(--accent);color:var(--accent)}
+.badge.stale{border:1px dashed var(--muted);color:var(--muted)}
 .badge.unk{border:1px solid var(--line);color:var(--muted)}
 .brief{color:var(--muted);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .more{display:block;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--accent);padding:10px;font:inherit;font-weight:700;cursor:pointer}
@@ -362,9 +363,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
         <a href="${esc(x.url)}" target="_blank" rel="noopener">${titleBlock(x)}</a>
         ${x.brief ? `<div class="brief">${esc(x.brief)}</div>` : ""}
         <div class="sub"><span class="src ${x.src}">${SRC_NAME[x.src]}</span>${catTag(x)}
-          ${x.rising ? `<span class="badge rise">🔺 上升中</span>` : ""}${x.new ? `<span class="badge new">新進榜</span>` : ""}
+          ${x.rising ? `<span class="badge rise">🔺 上升中</span>` : ""}${x.new ? `<span class="badge new">新進榜</span>` : ""}${x.stale ? `<span class="badge stale" title="這次更新抓取失敗，暫時顯示上一次的資料">上次資料</span>` : ""}
           <span>${metrics}</span><span>${esc(when)}</span>${tag ? `<span>${tag}</span>` : ""}</div>
       </div></div>`;
+  }
+  // 「上升中」沒有結果時，說清楚是哪一種情況
+  function risingEmpty() {
+    const pool = (DATA.games[st.game]?.posts || []).filter(x => (st.src === "all" || x.src === st.src) && matchQ(x) && matchCat(x));
+    const name = st.src === "all" ? "" : (SRC_NAME[st.src] || st.src);
+    if (pool.length && pool.every(x => x.stale)) return `${name}這次更新沒抓到（對方暫時擋住），先顯示上一次的資料，無法計算上升速度。下次更新成功後就會恢復。`;
+    if (!pool.some(x => x.velocity != null)) return `${name}還沒有可以和前一次比較的資料，下次更新後就會出現。`;
+    return `${name}目前沒有正在上升的文章。`;
   }
   function renderPosts() {
     let list = (DATA.games[st.game]?.posts || []).filter(x => (st.src === "all" || x.src === st.src) && matchQ(x) && matchCat(x));
@@ -373,7 +382,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px}
     else list = [...list].sort((a, b) => b.heat - a.heat || b.raw - a.raw);
     $("#postCount").textContent = `${list.length} 則` + (st.q ? `（篩選：${st.q}）` : "");
     const html = list.slice(0, st.limit).map(postRow).join("");
-    $("#postList").innerHTML = (html || `<div class="empty">${st.sort === "rising" ? "需要至少兩次更新才能計算上升速度，稍後再看看" : "沒有符合的結果"}</div>`) +
+    $("#postList").innerHTML = (html || `<div class="empty">${st.sort === "rising" ? risingEmpty() : "沒有符合的結果"}</div>`) +
       (list.length > st.limit ? `<button class="more" id="morePosts">顯示更多（還有 ${list.length - st.limit} 則）</button>` : "");
     const m = $("#morePosts"); if (m) m.onclick = () => { st.limit += 40; renderPosts(); };
   }

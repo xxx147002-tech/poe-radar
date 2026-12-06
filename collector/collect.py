@@ -528,8 +528,12 @@ def explain_movers(market, gi, gl, game, league, hot_en, hot_zh):
 
 
 # ---------------------------------------------------------------- 熱度/上升/關鍵字
-def score_heat(items, prev_items):
-    """每個(來源,遊戲)分組內，用百分位數換算 0~100 的熱度；並和上次比較算出上升速度。"""
+SEEN_KEEP_HOURS = 96  # 「上次看到的數字」保留幾小時，用來在某次抓取失敗後仍能比較
+
+
+def score_heat(items, seen):
+    """每個(來源,遊戲)分組內，用百分位數換算 0~100 的熱度；並和「最後一次成功看到」比較算出上升速度。
+    seen：{id: [metric, fetched]}，跨多次更新保存，所以某次來源抓取失敗也不會讓下次無從比較。"""
     groups = defaultdict(list)
     for x in items:
         groups[(x["src"], x["game"])].append(x)
@@ -539,18 +543,49 @@ def score_heat(items, prev_items):
         for i, x in enumerate(ranked):
             x["heat"] = round(100 * (i + 1) / n) if n > 1 else 50
     for x in items:
-        p = prev_items.get(x["id"])
+        if x.get("stale"):  # 這次抓取失敗、沿用上次的資料：不重算上升速度
+            continue
+        p = seen.get(x["id"])
         x["velocity"] = None
-        if p and p.get("metric") is not None and p.get("fetched"):
-            hrs = max(0.25, (NOW - p["fetched"]) / 3600)
-            x["velocity"] = round((x["metric"] - p["metric"]) / hrs, 2)
+        if p and p[1] and NOW - p[1] > 60:
+            hrs = max(0.25, (NOW - p[1]) / 3600)
+            x["velocity"] = round((x["metric"] - p[0]) / hrs, 2)
         x["fetched"] = int(NOW)
     for g in groups.values():
-        vs = sorted(x["velocity"] for x in g if x["velocity"] and x["velocity"] > 0)
+        vs = sorted(x["velocity"] for x in g if x.get("velocity") and x["velocity"] > 0)
         cut = vs[int(len(vs) * 0.85)] if len(vs) >= 5 else None
         for x in g:
+            if x.get("stale"):
+                continue
             x["rising"] = bool(cut is not None and x["velocity"] and x["velocity"] >= cut)
-            x["new"] = x["id"] not in prev_items and bool(prev_items)
+            x["new"] = x["id"] not in seen and bool(seen)
+
+
+def feed_key(x):
+    """同一個抓取來源（某個巴哈板、某個 subreddit…）的分組鍵，用來判斷這次是不是整個抓失敗。"""
+    if x["src"] == "bahamut":
+        return x["id"].rsplit("_", 1)[0]
+    if x["src"] == "reddit":
+        return f"reddit:{x['game']}"
+    return x["src"]
+
+
+def carry_forward(items, prev_items):
+    """某個來源這次完全沒抓到（例如巴哈暫時擋掉 GitHub 的主機）時，沿用上次的資料 24 小時，網頁才不會空掉。"""
+    fresh = {feed_key(x) for x in items}
+    carried = []
+    for x in prev_items.values():
+        if feed_key(x) in fresh or NOW - (x.get("fetched") or 0) > 24 * 3600:
+            continue
+        y = dict(x)
+        y["stale"] = True
+        y["rising"] = False
+        y["new"] = False
+        y["velocity"] = None
+        carried.append(y)
+    if carried:
+        log(f"  沿用上次資料：{len(carried)} 筆（{', '.join(sorted({feed_key(x) for x in carried}))}）")
+    return carried
 
 
 ZH_SOURCES = ("bahamut", "nga", "bilibili")
@@ -725,7 +760,17 @@ def main():
     for x in items:
         uniq.setdefault(x["id"], x)
     items = list(uniq.values())
-    score_heat(items, prev_items)
+
+    # 「最後一次成功看到」的數字；第一次啟用時從上一份資料建立
+    last_seen = load_prev("seen.json") or {
+        x["id"]: [x.get("metric"), x.get("fetched")] for x in prev_items.values()
+        if x.get("metric") is not None and x.get("fetched") and not x.get("stale")}
+    items += carry_forward(items, prev_items)
+    score_heat(items, last_seen)
+    for x in items:
+        if not x.get("stale"):
+            last_seen[x["id"]] = [round(x["metric"], 2), int(NOW)]
+    last_seen = {k: v for k, v in last_seen.items() if v[1] and NOW - v[1] < SEEN_KEEP_HOURS * 3600}
 
     # ---- 詞庫：英文標題標出遊戲名詞的台服譯名
     gl_data, rebuilt = glossary.load_or_build(load_prev("glossary.json"), log)
@@ -847,6 +892,7 @@ def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "latest.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
     (OUT_DIR / "history.json").write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    (OUT_DIR / "seen.json").write_text(json.dumps(last_seen, separators=(",", ":")), "utf-8")
     (OUT_DIR / "glossary.json").write_text(json.dumps(gl_data, ensure_ascii=False, separators=(",", ":")), "utf-8")
     ok = sum(1 for s in STATUS.values() if s["ok"])
     log(f"完成：{ok}/{len(STATUS)} 個來源成功，共 {len(items)} 筆")
